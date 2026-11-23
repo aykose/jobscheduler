@@ -1,25 +1,30 @@
 jobs:
   prepare:
-    command: ["mkdir", "-p", "/jobscheduler/works"]
+    command: ["mkdir", "-p", "../works", "../output"]
     schedule: "0 1 * * *"
     timeout: 5
 
   extract_a:
-    command: ["cp", "/examples/data/shop_a.csv", "/jobscheduler/works"]
+    workdir: ../works
+    command: ["cp", "../examples/data/shop_a.csv", "."]
     depends_on:
       - prepare
     timeout: 300
     retries: 2
 
   extract_b:
-    command: ["cp", "/examples/data/shop_b.csv", "/jobscheduler/works"]
+    workdir: ../works
+    command: ["cp", "../examples/data/shop_b.csv", "."]
     depends_on:
       - prepare
     timeout: 300
     retries: 2
 
+  # No -u on purpose: identical lines from shop_a and shop_b are two real
+  # sales, not duplicates, so both are kept.
   transform:
-    command: ["echo","transform files"]
+    workdir: ../works
+    command: ["sort", "-o", "shop_ab.csv", "shop_a.csv", "shop_b.csv"]
     depends_on:
       - extract_a
       - extract_b
@@ -27,14 +32,16 @@ jobs:
     retries: 1
 
   load:
-    command: ["echo", "loading files"]
+    workdir: ../works
+    command: ["cp", "shop_ab.csv", "../output/"]
     depends_on:
       - transform
     timeout: 120
     retries: 3
 
   cleanup:
-    command: ["echo", "cleanup"]
+    workdir: ../
+    command: ["rm", "-rf", "works"]
     schedule: "0 4 * * 6"
     timeout: 120
     retries: 2
